@@ -6,8 +6,11 @@ jobs:
     env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" }
     steps:
       - uses: actions/checkout@v4
-      - name: Decompresser le zip
-        run: for z in *.zip; do unzip -o "$z"; done
+      - name: Decompresser le zip le plus recent
+        run: |
+          Z=$(ls *.zip | sort -V | tail -1); echo "Zip utilise : $Z"
+          unzip -o "$Z"
+          echo "VER=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
@@ -25,16 +28,18 @@ jobs:
           sed -i 's#<activity#<activity android:screenOrientation="portrait"#' $M
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Multi-Tech-Outils-1.0.0.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Multi-Tech-Outils-$VER.apk
       - uses: actions/upload-artifact@v4
-        with: { name: Multi-Tech-Outils-APK, path: Multi-Tech-Outils-1.0.0.apk }
+        with: { name: "Multi-Tech-Outils-APK-${{ env.VER }}", path: "Multi-Tech-Outils-*.apk" }
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Decompresser le zip
-        shell: pwsh
-        run: Get-ChildItem *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath . -Force }
+      - name: Decompresser le zip le plus recent
+        shell: bash
+        run: |
+          Z=$(ls *.zip | sort -V | tail -1); echo "Zip utilise : $Z"
+          unzip -o "$Z"
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install
